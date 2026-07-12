@@ -17,6 +17,7 @@ export default function Home() {
   const [userStories, setUserStories] = useState<UserStory[]>([])
   const [selectedUserStoryId, setSelectedUserStoryId] = useState<string | null>(null)
   const [testCases, setTestCases] = useState<TestCase[]>([])
+  const [selectedTestCaseId, setSelectedTestCaseId] = useState<string | null>(null)
   const [playwrightTests, setPlaywrightTests] = useState<PlaywrightTest[]>([])
   const [isLoadingProjects, setIsLoadingProjects] = useState(true)
   const [isLoadingStories, setIsLoadingStories] = useState(false)
@@ -46,6 +47,11 @@ export default function Home() {
   const selectedUserStory = useMemo(
     () => userStories.find((userStory) => userStory.id === selectedUserStoryId) ?? null,
     [userStories, selectedUserStoryId],
+  )
+
+  const selectedTestCase = useMemo(
+    () => testCases.find((testCase) => testCase.id === selectedTestCaseId) ?? testCases[0] ?? null,
+    [testCases, selectedTestCaseId],
   )
 
   useEffect(() => {
@@ -91,6 +97,8 @@ export default function Home() {
 
   useEffect(() => {
     let shouldIgnoreResponse = false
+
+    setSelectedTestCaseId(null)
 
     async function loadTestCases(userStoryId: string) {
       try {
@@ -214,7 +222,10 @@ export default function Home() {
       setTestCaseError(null)
       await generateTestCases(userStoryId)
       const refreshedTestCases = await getTestCases(userStoryId)
-      if (selectedUserStoryIdRef.current === userStoryId) setTestCases(refreshedTestCases)
+      if (selectedUserStoryIdRef.current === userStoryId) {
+        setTestCases(refreshedTestCases)
+        setSelectedTestCaseId(null)
+      }
     } catch (error) {
       if (selectedUserStoryIdRef.current === userStoryId) {
         setTestCaseError(error instanceof Error ? error.message : 'Could not generate test cases.')
@@ -498,45 +509,109 @@ export default function Home() {
                     {isLoadingTestCases ? <p className="mt-4 text-sm text-gray-500">Loading test cases...</p> : null}
 
                     {!isLoadingTestCases && !testCaseError && testCases.length === 0 ? (
-                      <p className="mt-4 rounded-md border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
-                        No generated test cases yet.
-                      </p>
+                      <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
+                        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-blue-100 text-lg font-semibold text-blue-700">
+                          1
+                        </div>
+                        <h4 className="mt-4 font-semibold text-slate-950">No test cases generated yet</h4>
+                        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
+                          Generate a test-case batch to review the story&apos;s preconditions, steps, and expected outcomes here.
+                        </p>
+                      </div>
                     ) : null}
 
-                    <div className="mt-4 space-y-3">
-                      {testCases.map((testCase) => (
-                        <article className="rounded-xl border border-slate-200 p-5" key={testCase.id}>
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <h4 className="font-semibold text-gray-950">{testCase.title}</h4>
-                            {testCase.testType ? (
-                              <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
-                                {testCase.testType}
-                              </span>
-                            ) : null}
+                    {selectedTestCase ? (
+                      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+                        <div>
+                          <div className="flex items-center justify-between gap-3">
+                            <h4 className="text-sm font-semibold text-slate-950">Generated cases</h4>
+                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                              {testCases.length} {testCases.length === 1 ? 'case' : 'cases'}
+                            </span>
                           </div>
-                          <dl className="mt-4 grid gap-4 text-sm md:grid-cols-3">
-                            <div>
-                              <dt className="font-medium text-gray-700">Preconditions</dt>
-                              <dd className="mt-1 whitespace-pre-wrap leading-6 text-gray-600">
-                                {testCase.preconditions || 'None specified'}
+                          <div aria-label="Generated test cases" className="mt-3 space-y-2">
+                            {testCases.map((testCase, index) => {
+                              const isSelected = testCase.id === selectedTestCase.id
+                              return (
+                                <button
+                                  aria-pressed={isSelected}
+                                  className={`w-full rounded-xl border p-3 text-left transition ${
+                                    isSelected
+                                      ? 'border-blue-600 bg-blue-50 shadow-sm ring-1 ring-blue-600/10'
+                                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                                  }`}
+                                  key={testCase.id}
+                                  onClick={() => setSelectedTestCaseId(testCase.id)}
+                                  type="button"
+                                >
+                                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                                    Case {index + 1}
+                                  </span>
+                                  <span className="mt-1 block text-sm font-semibold leading-5 text-slate-950">
+                                    {testCase.title}
+                                  </span>
+                                  {testCase.testType ? (
+                                    <span className="mt-2 inline-flex rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-200">
+                                      {testCase.testType}
+                                    </span>
+                                  ) : null}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                          <header className="border-b border-slate-200 bg-slate-50 px-5 py-5 sm:px-6">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div>
+                                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-700">Test case detail</p>
+                                <h4 className="mt-2 text-xl font-semibold leading-7 text-slate-950">{selectedTestCase.title}</h4>
+                              </div>
+                              {selectedTestCase.testType ? (
+                                <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
+                                  {selectedTestCase.testType}
+                                </span>
+                              ) : null}
+                            </div>
+                          </header>
+
+                          <dl className="divide-y divide-slate-200">
+                            <div className="px-5 py-5 sm:px-6">
+                              <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Preconditions</dt>
+                              <dd className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+                                {selectedTestCase.preconditions || 'No preconditions specified.'}
                               </dd>
                             </div>
-                            <div>
-                              <dt className="font-medium text-gray-700">Test steps</dt>
-                              <dd className="mt-1 whitespace-pre-wrap leading-6 text-gray-600">
-                                {testCase.testSteps || 'None specified'}
+                            <div className="px-5 py-5 sm:px-6">
+                              <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Test steps</dt>
+                              <dd className="mt-4">
+                                {selectedTestCase.testSteps ? (
+                                  <ol className="space-y-3">
+                                    {selectedTestCase.testSteps.split(/\r?\n/).filter(Boolean).map((step, index) => (
+                                      <li className="flex gap-3 text-sm leading-6 text-slate-700" key={`${index}-${step}`}>
+                                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
+                                          {index + 1}
+                                        </span>
+                                        <span className="pt-px">{step.replace(/^\d+[.)]\s*/, '')}</span>
+                                      </li>
+                                    ))}
+                                  </ol>
+                                ) : (
+                                  <p className="text-sm text-slate-600">No test steps specified.</p>
+                                )}
                               </dd>
                             </div>
-                            <div>
-                              <dt className="font-medium text-gray-700">Expected result</dt>
-                              <dd className="mt-1 whitespace-pre-wrap leading-6 text-gray-600">
-                                {testCase.expectedResult || 'None specified'}
+                            <div className="bg-emerald-50/70 px-5 py-5 sm:px-6">
+                              <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">Expected result</dt>
+                              <dd className="mt-3 whitespace-pre-wrap text-sm font-medium leading-7 text-emerald-950">
+                                {selectedTestCase.expectedResult || 'No expected result specified.'}
                               </dd>
                             </div>
                           </dl>
                         </article>
-                      ))}
-                    </div>
+                      </div>
+                    ) : null}
                   </section>
                 ) : null}
 
