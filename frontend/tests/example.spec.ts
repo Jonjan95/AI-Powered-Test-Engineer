@@ -121,12 +121,12 @@ test('customer signs in', async ({ page }) => {
 
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: 'Projects and user stories' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Create project' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Test design workspace' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'New project' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /Customer portal/ })).toBeVisible()
   await expect(page.getByText('Selected project')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Create user story' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Add a user story' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'User stories', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Customer signs in\b/ })).toBeVisible()
 
@@ -140,6 +140,10 @@ test('customer signs in', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Generate test cases' }).click()
   await expect(generatePlaywrightTestsButton).toBeEnabled()
+  await expect(page.getByRole('heading', { name: generatedTestCase.title })).toBeVisible()
+  await expect(page.getByText(generatedTestCase.preconditions)).toBeVisible()
+  await expect(page.getByText(generatedTestCase.testSteps)).toBeVisible()
+  await expect(page.getByText(generatedTestCase.expectedResult)).toBeVisible()
 
   await generatePlaywrightTestsButton.click()
 
