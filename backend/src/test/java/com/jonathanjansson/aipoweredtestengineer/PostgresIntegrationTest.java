@@ -52,7 +52,13 @@ class PostgresIntegrationTest {
                 "select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'projects'",
                 Integer.class
         );
+        Integer testRecordTableCount = jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'test_record'",
+                Integer.class
+        );
+
         assertThat(projectTableCount).isOne();
+        assertThat(testRecordTableCount).isZero();
     }
 
     @Test

@@ -13,8 +13,6 @@ projects
   `-- user_stories
         |-- test_cases
         `-- playwright_tests
-
-test_record (legacy foundation scaffold; independent)
 ```
 
 Deleting a project cascades to its user stories. Deleting a user story cascades to its test cases and Playwright tests.
@@ -81,18 +79,7 @@ An index exists on `user_story_id`.
 
 These rows contain generated code only. There is no implemented execution table, execution status, report, or link to a physical `.spec.ts` file.
 
-### `test_record`
-
-The first migration created `test_record` as a database-foundation scaffold:
-
-| Column | Type | Constraints |
-| --- | --- | --- |
-| `id` | BIGSERIAL | Primary key |
-| `name` | VARCHAR(255) | Not null |
-| `result` | TEXT | Nullable |
-| `created_at` | TIMESTAMP WITH TIME ZONE | Not null; defaults to current time |
-
-The matching JPA entity and repository exist, but no current service or API uses them. It should not be confused with the planned execution-result model. Removing it would require a new forward-only Flyway migration rather than editing the existing `V1` migration.
+Migration `V1` originally created an independent `test_record` foundation scaffold. No service or API used it, so migration `V6` removes the table. The old migration remains unchanged to preserve Flyway history and checksums.
 
 ## Planned Entities
 
