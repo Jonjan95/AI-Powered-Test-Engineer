@@ -25,3 +25,14 @@ export type CreateUserStoryRequest = {
   description?: string
   acceptanceCriteria?: string
 }
+
+export type TestCase = {
+  id: string
+  userStoryId: string
+  title: string
+  preconditions: string
+  testSteps: string
+  expectedResult: string
+  testType: string
+  createdAt: string
+}

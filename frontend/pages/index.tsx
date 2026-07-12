@@ -1,31 +1,45 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createProject,
   createUserStory,
+  generateTestCases,
   getProjects,
+  getTestCases,
   getUserStories,
 } from '../lib/api'
-import type { Project, UserStory } from '../types/api'
+import type { Project, TestCase, UserStory } from '../types/api'
 
 export default function Home() {
   const [projects, setProjects] = useState<Project[]>([])
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [userStories, setUserStories] = useState<UserStory[]>([])
+  const [selectedUserStoryId, setSelectedUserStoryId] = useState<string | null>(null)
+  const [testCases, setTestCases] = useState<TestCase[]>([])
   const [isLoadingProjects, setIsLoadingProjects] = useState(true)
   const [isLoadingStories, setIsLoadingStories] = useState(false)
   const [isCreatingProject, setIsCreatingProject] = useState(false)
   const [isCreatingStory, setIsCreatingStory] = useState(false)
+  const [isLoadingTestCases, setIsLoadingTestCases] = useState(false)
+  const [isGeneratingTestCases, setIsGeneratingTestCases] = useState(false)
   const [projectError, setProjectError] = useState<string | null>(null)
   const [storyError, setStoryError] = useState<string | null>(null)
+  const [testCaseError, setTestCaseError] = useState<string | null>(null)
   const [projectName, setProjectName] = useState('')
   const [projectDescription, setProjectDescription] = useState('')
   const [storyTitle, setStoryTitle] = useState('')
   const [storyDescription, setStoryDescription] = useState('')
   const [storyAcceptanceCriteria, setStoryAcceptanceCriteria] = useState('')
+  const selectedUserStoryIdRef = useRef(selectedUserStoryId)
+  selectedUserStoryIdRef.current = selectedUserStoryId
 
   const selectedProject = useMemo(
     () => projects.find((project) => project.id === selectedProjectId) ?? null,
     [projects, selectedProjectId],
+  )
+
+  const selectedUserStory = useMemo(
+    () => userStories.find((userStory) => userStory.id === selectedUserStoryId) ?? null,
+    [userStories, selectedUserStoryId],
   )
 
   useEffect(() => {
@@ -53,6 +67,7 @@ export default function Home() {
         setStoryError(null)
         const nextUserStories = await getUserStories(projectId)
         setUserStories(nextUserStories)
+        setSelectedUserStoryId(nextUserStories[0]?.id ?? null)
       } catch (error) {
         setStoryError(error instanceof Error ? error.message : 'Could not load user stories.')
       } finally {
@@ -64,8 +79,41 @@ export default function Home() {
       loadUserStories(selectedProjectId)
     } else {
       setUserStories([])
+      setSelectedUserStoryId(null)
     }
   }, [selectedProjectId])
+
+  useEffect(() => {
+    let shouldIgnoreResponse = false
+
+    async function loadTestCases(userStoryId: string) {
+      try {
+        setIsLoadingTestCases(true)
+        setTestCaseError(null)
+        setTestCases([])
+        const nextTestCases = await getTestCases(userStoryId)
+        if (!shouldIgnoreResponse) setTestCases(nextTestCases)
+      } catch (error) {
+        if (!shouldIgnoreResponse) {
+          setTestCases([])
+          setTestCaseError(error instanceof Error ? error.message : 'Could not load test cases.')
+        }
+      } finally {
+        if (!shouldIgnoreResponse) setIsLoadingTestCases(false)
+      }
+    }
+
+    if (selectedUserStoryId) {
+      loadTestCases(selectedUserStoryId)
+    } else {
+      setTestCases([])
+      setTestCaseError(null)
+    }
+
+    return () => {
+      shouldIgnoreResponse = true
+    }
+  }, [selectedUserStoryId])
 
   async function handleCreateProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -106,6 +154,7 @@ export default function Home() {
         acceptanceCriteria: storyAcceptanceCriteria.trim() || undefined,
       })
       setUserStories((currentUserStories) => [createdStory, ...currentUserStories])
+      setSelectedUserStoryId(createdStory.id)
       setStoryTitle('')
       setStoryDescription('')
       setStoryAcceptanceCriteria('')
@@ -113,6 +162,25 @@ export default function Home() {
       setStoryError(error instanceof Error ? error.message : 'Could not create user story.')
     } finally {
       setIsCreatingStory(false)
+    }
+  }
+
+  async function handleGenerateTestCases() {
+    if (!selectedUserStoryId) return
+    const userStoryId = selectedUserStoryId
+
+    try {
+      setIsGeneratingTestCases(true)
+      setTestCaseError(null)
+      await generateTestCases(userStoryId)
+      const refreshedTestCases = await getTestCases(userStoryId)
+      if (selectedUserStoryIdRef.current === userStoryId) setTestCases(refreshedTestCases)
+    } catch (error) {
+      if (selectedUserStoryIdRef.current === userStoryId) {
+        setTestCaseError(error instanceof Error ? error.message : 'Could not generate test cases.')
+      }
+    } finally {
+      setIsGeneratingTestCases(false)
     }
   }
 
@@ -270,7 +338,16 @@ export default function Home() {
                     ) : null}
 
                     {userStories.map((userStory) => (
-                      <article className="rounded-lg border border-gray-200 p-4" key={userStory.id}>
+                      <button
+                        className={`w-full rounded-lg border p-4 text-left transition ${
+                          userStory.id === selectedUserStoryId
+                            ? 'border-blue-600 bg-blue-50'
+                            : 'border-gray-200 bg-white hover:border-gray-300'
+                        }`}
+                        key={userStory.id}
+                        onClick={() => setSelectedUserStoryId(userStory.id)}
+                        type="button"
+                      >
                         <h4 className="font-semibold text-gray-950">{userStory.title}</h4>
                         <p className="mt-2 text-sm leading-6 text-gray-600">
                           {userStory.description || 'No description'}
@@ -283,10 +360,80 @@ export default function Home() {
                             {userStory.acceptanceCriteria || 'No acceptance criteria'}
                           </p>
                         </div>
-                      </article>
+                      </button>
                     ))}
                   </div>
                 </section>
+
+                {selectedUserStory ? (
+                  <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-500">Selected user story</p>
+                        <h3 className="mt-1 text-lg font-semibold text-gray-950">
+                          Test cases for {selectedUserStory.title}
+                        </h3>
+                      </div>
+                      <button
+                        className="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-blue-300"
+                        disabled={isGeneratingTestCases || isLoadingTestCases}
+                        onClick={handleGenerateTestCases}
+                        type="button"
+                      >
+                        {isGeneratingTestCases ? 'Generating...' : 'Generate test cases'}
+                      </button>
+                    </div>
+
+                    {testCaseError ? (
+                      <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {testCaseError}
+                      </p>
+                    ) : null}
+
+                    {isLoadingTestCases ? <p className="mt-4 text-sm text-gray-500">Loading test cases...</p> : null}
+
+                    {!isLoadingTestCases && !testCaseError && testCases.length === 0 ? (
+                      <p className="mt-4 rounded-md border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
+                        No generated test cases yet.
+                      </p>
+                    ) : null}
+
+                    <div className="mt-4 space-y-3">
+                      {testCases.map((testCase) => (
+                        <article className="rounded-md border border-gray-200 p-4" key={testCase.id}>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <h4 className="font-semibold text-gray-950">{testCase.title}</h4>
+                            {testCase.testType ? (
+                              <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
+                                {testCase.testType}
+                              </span>
+                            ) : null}
+                          </div>
+                          <dl className="mt-4 grid gap-4 text-sm md:grid-cols-3">
+                            <div>
+                              <dt className="font-medium text-gray-700">Preconditions</dt>
+                              <dd className="mt-1 whitespace-pre-wrap leading-6 text-gray-600">
+                                {testCase.preconditions || 'None specified'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="font-medium text-gray-700">Test steps</dt>
+                              <dd className="mt-1 whitespace-pre-wrap leading-6 text-gray-600">
+                                {testCase.testSteps || 'None specified'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="font-medium text-gray-700">Expected result</dt>
+                              <dd className="mt-1 whitespace-pre-wrap leading-6 text-gray-600">
+                                {testCase.expectedResult || 'None specified'}
+                              </dd>
+                            </div>
+                          </dl>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
               </div>
             ) : (
               <div className="flex min-h-[420px] items-center justify-center rounded-lg border border-dashed border-gray-300 px-6 text-center">

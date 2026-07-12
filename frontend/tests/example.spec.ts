@@ -42,6 +42,18 @@ test('shows the projects and user stories workflow', async ({ page }) => {
     await route.fallback()
   })
 
+  await page.route('**/api/user-stories/*/test-cases', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        contentType: 'application/json',
+        json: [],
+      })
+      return
+    }
+
+    await route.fallback()
+  })
+
   await page.goto('/')
 
   await expect(page.getByRole('heading', { name: 'Projects and user stories' })).toBeVisible()
@@ -51,5 +63,5 @@ test('shows the projects and user stories workflow', async ({ page }) => {
   await expect(page.getByText('Selected project')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Create user story' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'User stories', exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Customer signs in' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Customer signs in\b/ })).toBeVisible()
 })

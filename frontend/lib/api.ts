@@ -2,6 +2,7 @@ import type {
   CreateProjectRequest,
   CreateUserStoryRequest,
   Project,
+  TestCase,
   UserStory,
 } from '../types/api'
 
@@ -46,5 +47,15 @@ export function createUserStory(
   return request<UserStory>(`/api/projects/${projectId}/user-stories`, {
     method: 'POST',
     body: JSON.stringify(userStory),
+  })
+}
+
+export function getTestCases(userStoryId: string): Promise<TestCase[]> {
+  return request<TestCase[]>(`/api/user-stories/${userStoryId}/test-cases`)
+}
+
+export function generateTestCases(userStoryId: string): Promise<TestCase[]> {
+  return request<TestCase[]>(`/api/user-stories/${userStoryId}/test-cases/generate`, {
+    method: 'POST',
   })
 }
