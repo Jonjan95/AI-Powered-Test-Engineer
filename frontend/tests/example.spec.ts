@@ -152,3 +152,85 @@ test('customer signs in', async ({ page }) => {
   ).toBeVisible()
   await expect(page.locator('pre')).toContainText("import { test, expect } from '@playwright/test'")
 })
+
+test('shows a readable backend error without exposing raw JSON', async ({ page }) => {
+  await page.route('**/api/projects', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      status: 500,
+      body: JSON.stringify({ status: 500, errors: [{ code: 'database_unavailable' }] }),
+    })
+  })
+
+  await page.goto('/')
+
+  await expect(page.getByText('Could not load projects. Please try again.')).toBeVisible()
+  await expect(page.getByText(/database_unavailable/)).toHaveCount(0)
+})
+
+test('shows a clear message when the backend cannot be reached', async ({ page }) => {
+  await page.route('**/api/projects', async (route) => route.abort('connectionrefused'))
+
+  await page.goto('/')
+
+  await expect(
+    page.getByText('Could not connect to the server. Check your connection and try again.'),
+  ).toBeVisible()
+})
+
+test('shows the backend AI generation detail as readable text', async ({ page }) => {
+  await page.route('**/api/projects', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      json: [
+        {
+          id: '11111111-1111-1111-1111-111111111111',
+          name: 'Customer portal',
+          description: null,
+          createdAt: '2026-06-25T10:00:00Z',
+          updatedAt: '2026-06-25T10:00:00Z',
+        },
+      ],
+    })
+  })
+  await page.route('**/api/projects/*/user-stories', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      json: [
+        {
+          id: '22222222-2222-2222-2222-222222222222',
+          projectId: '11111111-1111-1111-1111-111111111111',
+          title: 'Customer signs in',
+          description: null,
+          acceptanceCriteria: null,
+          createdAt: '2026-06-25T10:05:00Z',
+        },
+      ],
+    })
+  })
+  await page.route('**/api/user-stories/*/test-cases', async (route) => {
+    await route.fulfill({ contentType: 'application/json', json: [] })
+  })
+  await page.route('**/api/user-stories/*/playwright-tests', async (route) => {
+    await route.fulfill({ contentType: 'application/json', json: [] })
+  })
+  await page.route('**/api/user-stories/*/test-cases/generate', async (route) => {
+    await route.fulfill({
+      contentType: 'application/problem+json',
+      status: 502,
+      body: JSON.stringify({
+        title: 'AI generation failed',
+        detail: 'The AI service is temporarily unavailable. Please try again.',
+        status: 502,
+      }),
+    })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Generate test cases' }).click()
+
+  await expect(
+    page.getByText('The AI service is temporarily unavailable. Please try again.'),
+  ).toBeVisible()
+  await expect(page.getByText(/"title":"AI generation failed"/)).toHaveCount(0)
+})

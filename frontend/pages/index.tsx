@@ -4,6 +4,7 @@ import {
   createUserStory,
   generatePlaywrightTest,
   generateTestCases,
+  getErrorMessage,
   getPlaywrightTests,
   getProjects,
   getTestCases,
@@ -63,7 +64,7 @@ export default function Home() {
         setProjects(nextProjects)
         setSelectedProjectId((currentProjectId) => currentProjectId ?? nextProjects[0]?.id ?? null)
       } catch (error) {
-        setProjectError(error instanceof Error ? error.message : 'Could not load projects.')
+        setProjectError(getErrorMessage(error, 'Could not load projects. Please try again.'))
       } finally {
         setIsLoadingProjects(false)
       }
@@ -81,7 +82,7 @@ export default function Home() {
         setUserStories(nextUserStories)
         setSelectedUserStoryId(nextUserStories[0]?.id ?? null)
       } catch (error) {
-        setStoryError(error instanceof Error ? error.message : 'Could not load user stories.')
+        setStoryError(getErrorMessage(error, 'Could not load user stories. Please try again.'))
       } finally {
         setIsLoadingStories(false)
       }
@@ -110,7 +111,7 @@ export default function Home() {
       } catch (error) {
         if (!shouldIgnoreResponse) {
           setTestCases([])
-          setTestCaseError(error instanceof Error ? error.message : 'Could not load test cases.')
+          setTestCaseError(getErrorMessage(error, 'Could not load test cases. Please try again.'))
         }
       } finally {
         if (!shouldIgnoreResponse) setIsLoadingTestCases(false)
@@ -143,7 +144,7 @@ export default function Home() {
         if (!shouldIgnoreResponse) {
           setPlaywrightTests([])
           setPlaywrightTestError(
-            error instanceof Error ? error.message : 'Could not load Playwright tests.',
+            getErrorMessage(error, 'Could not load Playwright tests. Please try again.'),
           )
         }
       } finally {
@@ -181,7 +182,7 @@ export default function Home() {
       setProjectName('')
       setProjectDescription('')
     } catch (error) {
-      setProjectError(error instanceof Error ? error.message : 'Could not create project.')
+      setProjectError(getErrorMessage(error, 'Could not create the project. Please try again.'))
     } finally {
       setIsCreatingProject(false)
     }
@@ -207,7 +208,7 @@ export default function Home() {
       setStoryDescription('')
       setStoryAcceptanceCriteria('')
     } catch (error) {
-      setStoryError(error instanceof Error ? error.message : 'Could not create user story.')
+      setStoryError(getErrorMessage(error, 'Could not create the user story. Please try again.'))
     } finally {
       setIsCreatingStory(false)
     }
@@ -228,7 +229,9 @@ export default function Home() {
       }
     } catch (error) {
       if (selectedUserStoryIdRef.current === userStoryId) {
-        setTestCaseError(error instanceof Error ? error.message : 'Could not generate test cases.')
+        setTestCaseError(
+          getErrorMessage(error, 'AI could not generate test cases. Please try again.'),
+        )
       }
     } finally {
       setIsGeneratingTestCases(false)
@@ -250,7 +253,7 @@ export default function Home() {
     } catch (error) {
       if (selectedUserStoryIdRef.current === userStoryId) {
         setPlaywrightTestError(
-          error instanceof Error ? error.message : 'Could not generate a Playwright test.',
+          getErrorMessage(error, 'AI could not generate a Playwright test. Please try again.'),
         )
       }
     } finally {
