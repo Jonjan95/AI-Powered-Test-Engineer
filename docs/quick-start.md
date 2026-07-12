@@ -24,25 +24,37 @@ docker logs aipowered-postgres
 docker stop aipowered-postgres
 ```
 
-## 2. Set the OpenAI Key When Needed
+## 2. Choose the AI Provider
 
-CRUD and health requests do not require an OpenAI key. Generation requests do.
+Local development defaults to the `mock` provider. It generates story-aware sample test cases and
+Playwright TypeScript entirely inside the backend, makes no external API calls, and requires no key.
+You can normally continue directly to step 3.
+
+To explicitly select the free local mode in PowerShell:
+
+```powershell
+$env:AI_PROVIDER="mock"
+```
+
+Use OpenAI only when you intentionally want live generation. Set both variables before starting the backend:
 
 PowerShell:
 
 ```powershell
+$env:AI_PROVIDER="openai"
 $env:OPENAI_API_KEY="your-api-key"
 ```
 
 macOS or Linux:
 
 ```bash
+export AI_PROVIDER="openai"
 export OPENAI_API_KEY="your-api-key"
 ```
 
 The variable must be available to the backend process. If the backend is already running, stop it,
-set the variable, and restart it. Continue to step 3 in this same terminal so the backend inherits
-the value. For an IDE launch, add `OPENAI_API_KEY` to the backend run configuration's environment
+set the variables, and restart it. Continue to step 3 in this same terminal so the backend inherits
+them. For an IDE launch, add them to the backend run configuration's environment
 variables. A frontend `.env` file is not loaded by Spring Boot.
 
 Never add a real key to `application.yml`, source code, or a committed environment file. See
@@ -156,7 +168,7 @@ Next.js health page
         v
 Spring Boot REST API
         |-- PostgreSQL through Spring Data JPA and Flyway
-        `-- OpenAI API for generation requests
+        `-- Configured AI provider (local mock by default; OpenAI optional)
 ```
 
 For available routes and generation prerequisites, see [api-reference.md](api-reference.md).

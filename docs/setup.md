@@ -127,15 +127,19 @@ The backend reads these variables:
 | `DATABASE_URL` | No | `jdbc:postgresql://localhost:5432/aipowered` | JDBC connection URL |
 | `DATABASE_USERNAME` | No | `aipower` | PostgreSQL username |
 | `DATABASE_PASSWORD` | No | `123` | PostgreSQL password for local development |
-| `OPENAI_API_KEY` | Yes for generation | Empty | Authenticates OpenAI generation requests |
+| `AI_PROVIDER` | No | `mock` | Selects `mock` or `openai` generation |
+| `OPENAI_API_KEY` | Only in `openai` mode | Empty | Authenticates OpenAI generation requests |
 | `OPENAI_MODEL` | No | `gpt-5.5` | Selects the model used for generation |
 | `FRONTEND_ORIGIN` | No | `http://localhost:3000` | Single browser origin allowed to call `/api/**` |
 
-The health and CRUD endpoints work without an OpenAI key. Test-case and Playwright-code generation require `OPENAI_API_KEY`.
+The default mock provider supports every generation endpoint without an OpenAI key or network call,
+so it cannot consume OpenAI quota. Set `AI_PROVIDER=openai` and `OPENAI_API_KEY` together to use the
+existing live integration.
 
 PowerShell example for the current terminal:
 
 ```powershell
+$env:AI_PROVIDER="openai"
 $env:OPENAI_API_KEY="your-api-key"
 $env:OPENAI_MODEL="gpt-5.5"
 $env:FRONTEND_ORIGIN="http://localhost:3000"
@@ -144,6 +148,7 @@ $env:FRONTEND_ORIGIN="http://localhost:3000"
 bash example for the current terminal:
 
 ```bash
+export AI_PROVIDER="openai"
 export OPENAI_API_KEY="your-api-key"
 export OPENAI_MODEL="gpt-5.5"
 export FRONTEND_ORIGIN="http://localhost:3000"
@@ -187,7 +192,7 @@ docker stop aipowered-postgres
 
 - If the backend cannot connect, confirm Docker Desktop and `aipowered-postgres` are running.
 - If port 5432 is busy, stop the other PostgreSQL service or configure a different port and `DATABASE_URL`.
-- If generation reports that `OPENAI_API_KEY` is not configured, set it in the backend process and restart the backend.
+- If generation reports that `OPENAI_API_KEY` is not configured, either return to `AI_PROVIDER=mock` or set the key in the backend process and restart it.
 - If OpenAI rejects the key, confirm it is active and belongs to a project with API access.
 - If OpenAI reports a rate limit or quota failure, check API usage and billing for the key's project.
 - If OpenAI cannot be reached, check the backend machine's network, proxy, and firewall settings.

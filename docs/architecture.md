@@ -2,7 +2,7 @@
 
 ## Overview
 
-AI-Powered Test Engineer currently consists of a Next.js frontend, a Spring Boot REST API, PostgreSQL persistence, and an OpenAI integration. The implemented system manages projects and user stories and stores AI-generated test cases and Playwright code.
+AI-Powered Test Engineer currently consists of a Next.js frontend, a Spring Boot REST API, PostgreSQL persistence, and configurable mock/OpenAI generation providers. The implemented system manages projects and user stories and stores generated test cases and Playwright code.
 
 Automated execution, result storage, reporting, and AI failure analysis remain planned capabilities.
 
@@ -24,8 +24,8 @@ Spring Boot backend :8080
       |                     PostgreSQL 16
       |                     (Flyway schema)
       |
-      `-- AI service -> OpenAI Responses API
-                        (generation requests)
+      `-- AI service -> Mock provider (default, in process)
+                     `-> OpenAI Responses API (optional)
 ```
 
 The frontend origin permitted by backend CORS is configured with `FRONTEND_ORIGIN`. The local default is `http://localhost:3000`.
@@ -52,7 +52,7 @@ The backend uses feature-oriented packages:
 - `userstory` manages project-scoped user stories.
 - `testcase` generates and retrieves test cases.
 - `playwright` generates and retrieves Playwright code.
-- `ai` isolates OpenAI configuration, requests, and structured response parsing.
+- `ai` defines the provider interface and isolates mock generation, OpenAI configuration, requests, and parsing.
 - `model` and `repository` provide JPA persistence.
 - `config` contains cross-origin configuration.
 
@@ -66,9 +66,9 @@ Foreign keys use cascading deletion so deleting a project removes its user stori
 
 ## AI Generation
 
-The backend sends user-story data to the OpenAI Responses API and requests strict structured JSON. Generated test cases are validated through the response schema and persisted. Playwright generation uses the user story plus all stored test cases and validates the returned filename before persistence.
+`AiService` delegates through `AiClient`. With the default `mock` provider, the backend creates realistic samples in process from the selected user story and stored test cases; no external request is possible. With `AI_PROVIDER=openai`, the existing client sends the same inputs to the OpenAI Responses API and requests strict structured JSON. Both providers return the same records to the persistence services.
 
-Generation requires `OPENAI_API_KEY`. The application treats user-supplied requirements as data in its AI instructions to reduce prompt-injection risk.
+Only OpenAI mode requires `OPENAI_API_KEY`. The OpenAI client treats user-supplied requirements as data in its instructions to reduce prompt-injection risk.
 
 ## Playwright: Generation Versus Execution
 
@@ -84,8 +84,8 @@ The frontend repository also contains an independent Playwright starter configur
 ```text
 Create project
   -> Create user story
-  -> Generate and store test cases through OpenAI
-  -> Generate and store Playwright code through OpenAI
+  -> Generate and store test cases through the configured provider
+  -> Generate and store Playwright code through the configured provider
   -> Retrieve stored assets through the API
 ```
 
@@ -110,6 +110,6 @@ Generated code must not be executed directly inside the Spring Boot API process.
 - API versioning and a stable error contract
 - Pagination for collection endpoints
 - Background jobs for long-running AI and test operations
-- Multiple AI providers
+- Additional AI providers
 - CI/CD and container deployment
 - Azure hosting, managed PostgreSQL, and monitoring

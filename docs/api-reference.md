@@ -55,10 +55,11 @@ Create and update body:
 
 | Method | Path | Success | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/user-stories/{userStoryId}/test-cases/generate` | `201 Created` | Generate test cases with OpenAI and store them |
+| `POST` | `/api/user-stories/{userStoryId}/test-cases/generate` | `201 Created` | Generate test cases with the configured provider and store them |
 | `GET` | `/api/user-stories/{userStoryId}/test-cases` | `200 OK` | List stored test cases for a user story |
 
-Generation requires `OPENAI_API_KEY`. The request has no body. Each call creates another stored batch; it does not replace earlier test cases.
+The request has no body. Mock generation is the default and needs no key; OpenAI generation requires
+`AI_PROVIDER=openai` and `OPENAI_API_KEY`. Each call creates another stored batch; it does not replace earlier test cases.
 
 ## Generated Playwright Tests
 
@@ -68,7 +69,8 @@ Generation requires `OPENAI_API_KEY`. The request has no body. Each call creates
 | `GET` | `/api/user-stories/{userStoryId}/playwright-tests` | `200 OK` | List stored Playwright tests for a user story |
 | `GET` | `/api/playwright-tests/{id}` | `200 OK` | Get one stored Playwright test |
 
-Playwright generation requires `OPENAI_API_KEY` and at least one stored test case for the user story. If no test cases exist, the API returns `409 Conflict`.
+Playwright generation requires at least one stored test case for the user story. The default mock mode
+needs no key; OpenAI mode requires `OPENAI_API_KEY`. If no test cases exist, the API returns `409 Conflict`.
 
 The response contains `fileName` and `scriptContent`, but the application currently stores these values only. It does not create a physical `.spec.ts` file or execute the generated code.
 

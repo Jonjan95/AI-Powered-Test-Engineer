@@ -1,6 +1,6 @@
 # AI-Powered Test Engineer
 
-AI-Powered Test Engineer is a full-stack learning project exploring how artificial intelligence can support the software testing lifecycle. The current application can manage projects and user stories, generate structured test cases with the OpenAI API, and generate and store Playwright TypeScript test code.
+AI-Powered Test Engineer is a full-stack learning project exploring how artificial intelligence can support the software testing lifecycle. The current application can manage projects and user stories and generate stored test cases and Playwright TypeScript through a free local mock provider or the optional OpenAI integration.
 
 > Generated Playwright tests are currently stored in PostgreSQL for review. The application does not yet write them to the frontend test suite or execute them.
 
@@ -32,7 +32,7 @@ AI-Powered Test Engineer is a full-stack learning project exploring how artifici
 - **Frontend:** Next.js, React, TypeScript, Tailwind CSS
 - **Backend:** Java 21, Spring Boot, Spring Data JPA
 - **Database:** PostgreSQL 16, Flyway
-- **AI:** OpenAI Responses API
+- **AI:** Local mock provider (default), OpenAI Responses API (optional)
 - **Testing:** JUnit, Mockito, MockMvc, Playwright
 - **Planned operations:** GitHub Actions, Docker, Microsoft Azure
 
@@ -47,7 +47,7 @@ Next.js frontend (health page)
   v
 Spring Boot REST API
   |-- PostgreSQL (projects, user stories, generated assets)
-  `-- OpenAI API (test-case and Playwright-code generation)
+  `-- AI provider (local mock by default; OpenAI optional)
 ```
 
 The backend uses feature-oriented packages with controllers, services, DTOs, entities, and Spring Data repositories. Flyway owns schema changes, while Hibernate validates that the entity mappings match the migrated schema.
@@ -69,6 +69,9 @@ AI-Powered-Test-Engineer/
 For first-time installation and environment configuration, see [docs/setup.md](docs/setup.md).
 
 For the normal development startup sequence and test commands, see [docs/quick-start.md](docs/quick-start.md).
+
+Generation works locally without `OPENAI_API_KEY`. To opt into live OpenAI requests, set
+`AI_PROVIDER=openai` and provide `OPENAI_API_KEY`; never commit the key.
 
 ## Documentation
 
