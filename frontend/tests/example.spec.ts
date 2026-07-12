@@ -1,6 +1,31 @@
 import { expect, test } from '@playwright/test'
 
 test('shows the projects and user stories workflow', async ({ page }) => {
+  const generatedTestCase = {
+    id: '33333333-3333-3333-3333-333333333333',
+    userStoryId: '22222222-2222-2222-2222-222222222222',
+    title: 'Successful sign in',
+    preconditions: 'The customer has an account.',
+    testSteps: 'Open sign in and submit valid credentials.',
+    expectedResult: 'The customer account opens.',
+    testType: 'FUNCTIONAL',
+    createdAt: '2026-06-25T10:06:00Z',
+  }
+  const generatedPlaywrightTest = {
+    id: '44444444-4444-4444-4444-444444444444',
+    userStoryId: '22222222-2222-2222-2222-222222222222',
+    fileName: 'customer-signs-in.spec.ts',
+    scriptContent: `import { test, expect } from '@playwright/test'
+
+test('customer signs in', async ({ page }) => {
+  await page.goto('/sign-in')
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+})`,
+    createdAt: '2026-06-25T10:10:00Z',
+  }
+  let storedTestCases: typeof generatedTestCase[] = []
+  let storedPlaywrightTests: typeof generatedPlaywrightTest[] = []
+
   await page.route('**/api/projects', async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({
@@ -42,11 +67,51 @@ test('shows the projects and user stories workflow', async ({ page }) => {
     await route.fallback()
   })
 
+  await page.route('**/api/user-stories/*/test-cases/generate', async (route) => {
+    if (route.request().method() === 'POST') {
+      storedTestCases = [generatedTestCase]
+      await route.fulfill({
+        contentType: 'application/json',
+        status: 201,
+        json: storedTestCases,
+      })
+      return
+    }
+
+    await route.fallback()
+  })
+
   await page.route('**/api/user-stories/*/test-cases', async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({
         contentType: 'application/json',
-        json: [],
+        json: storedTestCases,
+      })
+      return
+    }
+
+    await route.fallback()
+  })
+
+  await page.route('**/api/user-stories/*/playwright-tests/generate', async (route) => {
+    if (route.request().method() === 'POST') {
+      storedPlaywrightTests = [generatedPlaywrightTest]
+      await route.fulfill({
+        contentType: 'application/json',
+        status: 201,
+        json: generatedPlaywrightTest,
+      })
+      return
+    }
+
+    await route.fallback()
+  })
+
+  await page.route('**/api/user-stories/*/playwright-tests', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        contentType: 'application/json',
+        json: storedPlaywrightTests,
       })
       return
     }
@@ -64,4 +129,22 @@ test('shows the projects and user stories workflow', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Create user story' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'User stories', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Customer signs in\b/ })).toBeVisible()
+
+  const generatePlaywrightTestsButton = page.getByRole('button', {
+    name: 'Generate Playwright tests',
+  })
+  await expect(generatePlaywrightTestsButton).toBeDisabled()
+  await expect(
+    page.getByText('Generate test cases first before generating Playwright tests.'),
+  ).toBeVisible()
+
+  await page.getByRole('button', { name: 'Generate test cases' }).click()
+  await expect(generatePlaywrightTestsButton).toBeEnabled()
+
+  await generatePlaywrightTestsButton.click()
+
+  await expect(
+    page.getByRole('heading', { name: 'customer-signs-in.spec.ts', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('pre')).toContainText("import { test, expect } from '@playwright/test'")
 })

@@ -1,5 +1,6 @@
 package com.jonathanjansson.aipoweredtestengineer.testcase;
 
+import com.jonathanjansson.aipoweredtestengineer.ai.AiGenerationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -37,6 +38,18 @@ class TestCaseControllerTest {
                 .andExpect(jsonPath("$[0].id").value(testCaseId.toString()))
                 .andExpect(jsonPath("$[0].userStoryId").value(userStoryId.toString()))
                 .andExpect(jsonPath("$[0].title").value("Successful login"));
+    }
+
+    @Test
+    void generateReturnsClearAiFailureDetail() throws Exception {
+        UUID userStoryId = UUID.randomUUID();
+        when(testCaseService.generate(userStoryId))
+                .thenThrow(new AiGenerationException("OPENAI_API_KEY is not configured"));
+
+        mockMvc.perform(post("/api/user-stories/{userStoryId}/test-cases/generate", userStoryId))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.title").value("AI generation failed"))
+                .andExpect(jsonPath("$.detail").value("OPENAI_API_KEY is not configured"));
     }
 
     @Test

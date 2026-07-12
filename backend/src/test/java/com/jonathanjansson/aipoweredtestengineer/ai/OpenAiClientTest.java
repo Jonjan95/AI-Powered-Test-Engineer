@@ -2,6 +2,7 @@ package com.jonathanjansson.aipoweredtestengineer.ai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,10 +17,11 @@ class OpenAiClientTest {
         OpenAiClient client = createClient(new OpenAiProperties());
 
         assertFalse(client.isConfigured());
-        assertThrows(
+        AiGenerationException exception = assertThrows(
                 AiGenerationException.class,
                 () -> client.generateTestCases(new AiUserStory("Title", null, null))
         );
+        assertEquals("OPENAI_API_KEY is not configured", exception.getMessage());
     }
 
     @Test
@@ -29,6 +31,22 @@ class OpenAiClientTest {
         OpenAiClient client = createClient(properties);
 
         assertTrue(client.isConfigured());
+    }
+
+    @Test
+    void describesRejectedApiKeyWithoutExposingUpstreamResponse() {
+        assertEquals(
+                "OpenAI rejected OPENAI_API_KEY; verify the key configured for the backend",
+                OpenAiClient.openAiFailureMessage(HttpStatus.UNAUTHORIZED)
+        );
+    }
+
+    @Test
+    void describesRateLimitOrQuotaFailure() {
+        assertEquals(
+                "OpenAI rate limit or quota was exceeded; check usage and billing",
+                OpenAiClient.openAiFailureMessage(HttpStatus.TOO_MANY_REQUESTS)
+        );
     }
 
     @Test

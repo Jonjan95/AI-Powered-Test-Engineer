@@ -1,6 +1,7 @@
 import type {
   CreateProjectRequest,
   CreateUserStoryRequest,
+  PlaywrightTest,
   Project,
   TestCase,
   UserStory,
@@ -18,7 +19,17 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   })
 
   if (!response.ok) {
-    const message = await response.text()
+    const responseBody = await response.text()
+    let message = responseBody
+
+    try {
+      const error = JSON.parse(responseBody) as { detail?: unknown; message?: unknown }
+      if (typeof error.detail === 'string') message = error.detail
+      else if (typeof error.message === 'string') message = error.message
+    } catch {
+      // Non-JSON error responses are displayed as plain text.
+    }
+
     throw new Error(message || `${response.status} ${response.statusText}`)
   }
 
@@ -56,6 +67,16 @@ export function getTestCases(userStoryId: string): Promise<TestCase[]> {
 
 export function generateTestCases(userStoryId: string): Promise<TestCase[]> {
   return request<TestCase[]>(`/api/user-stories/${userStoryId}/test-cases/generate`, {
+    method: 'POST',
+  })
+}
+
+export function getPlaywrightTests(userStoryId: string): Promise<PlaywrightTest[]> {
+  return request<PlaywrightTest[]>(`/api/user-stories/${userStoryId}/playwright-tests`)
+}
+
+export function generatePlaywrightTest(userStoryId: string): Promise<PlaywrightTest> {
+  return request<PlaywrightTest>(`/api/user-stories/${userStoryId}/playwright-tests/generate`, {
     method: 'POST',
   })
 }

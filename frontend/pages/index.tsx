@@ -2,12 +2,14 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createProject,
   createUserStory,
+  generatePlaywrightTest,
   generateTestCases,
+  getPlaywrightTests,
   getProjects,
   getTestCases,
   getUserStories,
 } from '../lib/api'
-import type { Project, TestCase, UserStory } from '../types/api'
+import type { PlaywrightTest, Project, TestCase, UserStory } from '../types/api'
 
 export default function Home() {
   const [projects, setProjects] = useState<Project[]>([])
@@ -15,15 +17,19 @@ export default function Home() {
   const [userStories, setUserStories] = useState<UserStory[]>([])
   const [selectedUserStoryId, setSelectedUserStoryId] = useState<string | null>(null)
   const [testCases, setTestCases] = useState<TestCase[]>([])
+  const [playwrightTests, setPlaywrightTests] = useState<PlaywrightTest[]>([])
   const [isLoadingProjects, setIsLoadingProjects] = useState(true)
   const [isLoadingStories, setIsLoadingStories] = useState(false)
   const [isCreatingProject, setIsCreatingProject] = useState(false)
   const [isCreatingStory, setIsCreatingStory] = useState(false)
   const [isLoadingTestCases, setIsLoadingTestCases] = useState(false)
   const [isGeneratingTestCases, setIsGeneratingTestCases] = useState(false)
+  const [isLoadingPlaywrightTests, setIsLoadingPlaywrightTests] = useState(false)
+  const [isGeneratingPlaywrightTest, setIsGeneratingPlaywrightTest] = useState(false)
   const [projectError, setProjectError] = useState<string | null>(null)
   const [storyError, setStoryError] = useState<string | null>(null)
   const [testCaseError, setTestCaseError] = useState<string | null>(null)
+  const [playwrightTestError, setPlaywrightTestError] = useState<string | null>(null)
   const [projectName, setProjectName] = useState('')
   const [projectDescription, setProjectDescription] = useState('')
   const [storyTitle, setStoryTitle] = useState('')
@@ -115,6 +121,40 @@ export default function Home() {
     }
   }, [selectedUserStoryId])
 
+  useEffect(() => {
+    let shouldIgnoreResponse = false
+
+    async function loadPlaywrightTests(userStoryId: string) {
+      try {
+        setIsLoadingPlaywrightTests(true)
+        setPlaywrightTestError(null)
+        setPlaywrightTests([])
+        const nextPlaywrightTests = await getPlaywrightTests(userStoryId)
+        if (!shouldIgnoreResponse) setPlaywrightTests(nextPlaywrightTests)
+      } catch (error) {
+        if (!shouldIgnoreResponse) {
+          setPlaywrightTests([])
+          setPlaywrightTestError(
+            error instanceof Error ? error.message : 'Could not load Playwright tests.',
+          )
+        }
+      } finally {
+        if (!shouldIgnoreResponse) setIsLoadingPlaywrightTests(false)
+      }
+    }
+
+    if (selectedUserStoryId) {
+      loadPlaywrightTests(selectedUserStoryId)
+    } else {
+      setPlaywrightTests([])
+      setPlaywrightTestError(null)
+    }
+
+    return () => {
+      shouldIgnoreResponse = true
+    }
+  }, [selectedUserStoryId])
+
   async function handleCreateProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -181,6 +221,29 @@ export default function Home() {
       }
     } finally {
       setIsGeneratingTestCases(false)
+    }
+  }
+
+  async function handleGeneratePlaywrightTest() {
+    if (!selectedUserStoryId || testCases.length === 0) return
+    const userStoryId = selectedUserStoryId
+
+    try {
+      setIsGeneratingPlaywrightTest(true)
+      setPlaywrightTestError(null)
+      await generatePlaywrightTest(userStoryId)
+      const refreshedPlaywrightTests = await getPlaywrightTests(userStoryId)
+      if (selectedUserStoryIdRef.current === userStoryId) {
+        setPlaywrightTests(refreshedPlaywrightTests)
+      }
+    } catch (error) {
+      if (selectedUserStoryIdRef.current === userStoryId) {
+        setPlaywrightTestError(
+          error instanceof Error ? error.message : 'Could not generate a Playwright test.',
+        )
+      }
+    } finally {
+      setIsGeneratingPlaywrightTest(false)
     }
   }
 
@@ -429,6 +492,67 @@ export default function Home() {
                               </dd>
                             </div>
                           </dl>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+
+                {selectedUserStory ? (
+                  <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-500">Selected user story</p>
+                        <h3 className="mt-1 text-lg font-semibold text-gray-950">
+                          Playwright tests for {selectedUserStory.title}
+                        </h3>
+                      </div>
+                      <button
+                        className="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-blue-300"
+                        disabled={
+                          isGeneratingPlaywrightTest ||
+                          isLoadingPlaywrightTests ||
+                          isLoadingTestCases ||
+                          testCases.length === 0
+                        }
+                        onClick={handleGeneratePlaywrightTest}
+                        type="button"
+                      >
+                        {isGeneratingPlaywrightTest ? 'Generating...' : 'Generate Playwright tests'}
+                      </button>
+                    </div>
+
+                    {!isLoadingTestCases && testCases.length === 0 ? (
+                      <p className="mt-3 text-sm text-gray-500">
+                        Generate test cases first before generating Playwright tests.
+                      </p>
+                    ) : null}
+
+                    {playwrightTestError ? (
+                      <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {playwrightTestError}
+                      </p>
+                    ) : null}
+
+                    {isLoadingPlaywrightTests ? (
+                      <p className="mt-4 text-sm text-gray-500">Loading Playwright tests...</p>
+                    ) : null}
+
+                    {!isLoadingPlaywrightTests && !playwrightTestError && playwrightTests.length === 0 ? (
+                      <p className="mt-4 rounded-md border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
+                        No generated Playwright tests yet.
+                      </p>
+                    ) : null}
+
+                    <div className="mt-4 space-y-4">
+                      {playwrightTests.map((playwrightTest) => (
+                        <article className="overflow-hidden rounded-md border border-gray-200" key={playwrightTest.id}>
+                          <h4 className="border-b border-gray-200 bg-gray-50 px-4 py-3 font-mono text-sm font-semibold text-gray-800">
+                            {playwrightTest.fileName}
+                          </h4>
+                          <pre className="overflow-x-auto bg-gray-950 p-4 text-sm leading-6 text-gray-100">
+                            <code>{playwrightTest.scriptContent}</code>
+                          </pre>
                         </article>
                       ))}
                     </div>

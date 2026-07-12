@@ -40,7 +40,13 @@ macOS or Linux:
 export OPENAI_API_KEY="your-api-key"
 ```
 
-See [setup.md](setup.md#environment-variables) for all supported variables.
+The variable must be available to the backend process. If the backend is already running, stop it,
+set the variable, and restart it. Continue to step 3 in this same terminal so the backend inherits
+the value. For an IDE launch, add `OPENAI_API_KEY` to the backend run configuration's environment
+variables. A frontend `.env` file is not loaded by Spring Boot.
+
+Never add a real key to `application.yml`, source code, or a committed environment file. See
+[setup.md](setup.md#environment-variables) for all supported variables.
 
 ## 3. Start the Backend
 

@@ -36,3 +36,11 @@ export type TestCase = {
   testType: string
   createdAt: string
 }
+
+export type PlaywrightTest = {
+  id: string
+  userStoryId: string
+  fileName: string
+  scriptContent: string
+  createdAt: string
+}

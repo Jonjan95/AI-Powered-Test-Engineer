@@ -4,10 +4,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
 import java.util.Map;
@@ -66,8 +68,10 @@ public class OpenAiClient implements AiClient {
                     .body(createRequest(userStory))
                     .retrieve()
                     .body(JsonNode.class);
+        } catch (RestClientResponseException exception) {
+            throw new AiGenerationException(openAiFailureMessage(exception.getStatusCode()), exception);
         } catch (RestClientException exception) {
-            throw new AiGenerationException("OpenAI request failed", exception);
+            throw new AiGenerationException("Could not reach OpenAI; check the backend network connection", exception);
         }
 
         return parseResponse(response);
@@ -87,8 +91,10 @@ public class OpenAiClient implements AiClient {
                     .body(createPlaywrightRequest(request))
                     .retrieve()
                     .body(JsonNode.class);
+        } catch (RestClientResponseException exception) {
+            throw new AiGenerationException(openAiFailureMessage(exception.getStatusCode()), exception);
         } catch (RestClientException exception) {
-            throw new AiGenerationException("OpenAI request failed", exception);
+            throw new AiGenerationException("Could not reach OpenAI; check the backend network connection", exception);
         }
 
         return parsePlaywrightResponse(response);
@@ -96,6 +102,17 @@ public class OpenAiClient implements AiClient {
 
     public boolean isConfigured() {
         return properties.hasApiKey();
+    }
+
+    static String openAiFailureMessage(HttpStatusCode status) {
+        return switch (status.value()) {
+            case 401 -> "OpenAI rejected OPENAI_API_KEY; verify the key configured for the backend";
+            case 403 -> "OpenAI denied access; verify the API key and project permissions";
+            case 429 -> "OpenAI rate limit or quota was exceeded; check usage and billing";
+            default -> status.is5xxServerError()
+                    ? "OpenAI is currently unavailable (upstream status " + status.value() + ")"
+                    : "OpenAI rejected the generation request (upstream status " + status.value() + ")";
+        };
     }
 
     GeneratedTestCaseBatch parseResponse(JsonNode response) {

@@ -187,5 +187,8 @@ docker stop aipowered-postgres
 
 - If the backend cannot connect, confirm Docker Desktop and `aipowered-postgres` are running.
 - If port 5432 is busy, stop the other PostgreSQL service or configure a different port and `DATABASE_URL`.
-- If generation returns an upstream error, confirm `OPENAI_API_KEY` is set in the backend process.
+- If generation reports that `OPENAI_API_KEY` is not configured, set it in the backend process and restart the backend.
+- If OpenAI rejects the key, confirm it is active and belongs to a project with API access.
+- If OpenAI reports a rate limit or quota failure, check API usage and billing for the key's project.
+- If OpenAI cannot be reached, check the backend machine's network, proxy, and firewall settings.
 - If browser API requests fail because of CORS, confirm `FRONTEND_ORIGIN` exactly matches the frontend origin, including scheme and port.
