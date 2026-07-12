@@ -248,17 +248,42 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-8 lg:px-8">
-        <header className="border-b border-gray-200 pb-6">
-          <p className="text-sm font-medium text-blue-700">AI-Powered Test Engineer</p>
-          <h1 className="mt-2 text-3xl font-semibold text-gray-950">Projects and user stories</h1>
+    <main className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-6 py-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-700">
+              AI-Powered Test Engineer
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
+              Test design workspace
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+              Organize requirements, generate test coverage, and review automation in one workflow.
+            </p>
+          </div>
+          <nav aria-label="Workspace sections" className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 text-sm font-medium">
+            <a className="rounded-md px-3 py-2 text-slate-700 hover:bg-white hover:text-slate-950" href="#projects">
+              Projects
+            </a>
+            <a className="rounded-md px-3 py-2 text-slate-700 hover:bg-white hover:text-slate-950" href="#workspace">
+              Workspace
+            </a>
+          </nav>
+        </div>
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-          <section className="space-y-6">
-            <form className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm" onSubmit={handleCreateProject}>
-              <h2 className="text-lg font-semibold text-gray-950">Create project</h2>
+      <div className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+        <div className="grid items-start gap-8 xl:grid-cols-[320px_minmax(0,1fr)]">
+          <aside className="space-y-5 xl:sticky xl:top-6" id="projects">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Portfolio</p>
+              <h2 className="mt-1 text-xl font-semibold text-slate-950">Projects</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">Create a project or choose one to continue.</p>
+            </div>
+
+            <form className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" onSubmit={handleCreateProject}>
+              <h3 className="font-semibold text-slate-950">New project</h3>
               <div className="mt-4 space-y-4">
                 <label className="block">
                   <span className="text-sm font-medium text-gray-700">Name</span>
@@ -290,9 +315,9 @@ export default function Home() {
               </div>
             </form>
 
-            <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+            <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
               <div className="flex items-center justify-between gap-4">
-                <h2 className="text-lg font-semibold text-gray-950">Projects</h2>
+                <h3 className="px-2 text-sm font-semibold text-slate-700">All projects</h3>
                 {isLoadingProjects ? <span className="text-sm text-gray-500">Loading...</span> : null}
               </div>
 
@@ -311,8 +336,8 @@ export default function Home() {
                   <button
                     className={`w-full rounded-md border px-3 py-3 text-left transition ${
                       project.id === selectedProjectId
-                        ? 'border-blue-600 bg-blue-50'
-                        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
+                        ? 'border-blue-600 bg-blue-50 shadow-sm ring-1 ring-blue-600/10'
+                        : 'border-transparent bg-white hover:border-slate-200 hover:bg-slate-50'
                     }`}
                     key={project.id}
                     onClick={() => setSelectedProjectId(project.id)}
@@ -326,21 +351,30 @@ export default function Home() {
                 ))}
               </div>
             </section>
-          </section>
+          </aside>
 
-          <section className="space-y-6">
+          <section className="min-w-0 space-y-6" id="workspace">
             {selectedProject ? (
-              <div className="space-y-6">
-                <div className="border-b border-gray-200 pb-5">
-                  <p className="text-sm font-medium text-gray-500">Selected project</p>
-                  <h2 className="mt-1 text-2xl font-semibold text-gray-950">{selectedProject.name}</h2>
-                  <p className="mt-2 text-sm leading-6 text-gray-600">
+              <div className="space-y-8">
+                <div className="rounded-2xl border border-slate-200 bg-white px-6 py-6 shadow-sm sm:px-8">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    <span>Projects</span><span aria-hidden="true">/</span><span className="text-blue-700">Selected project</span>
+                  </div>
+                  <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">{selectedProject.name}</h2>
+                  <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
                     {selectedProject.description || 'No description has been added for this project.'}
                   </p>
                 </div>
 
-                <form className="rounded-lg border border-gray-200 bg-gray-50 p-5" onSubmit={handleCreateStory}>
-                  <h3 className="text-lg font-semibold text-gray-950">Create user story</h3>
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                  <div className="border-b border-slate-200 pb-5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Requirements</p>
+                    <h3 className="mt-1 text-xl font-semibold text-slate-950">User stories</h3>
+                    <p className="mt-1 text-sm text-slate-600">Add requirements and select the story you want to develop into tests.</p>
+                  </div>
+
+                <form className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5" onSubmit={handleCreateStory}>
+                  <h4 className="font-semibold text-slate-950">Add a user story</h4>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     <label className="block md:col-span-2">
                       <span className="text-sm font-medium text-gray-700">Title</span>
@@ -381,9 +415,9 @@ export default function Home() {
                   </button>
                 </form>
 
-                <section>
+                <section className="mt-8">
                   <div className="flex items-center justify-between gap-4">
-                    <h3 className="text-lg font-semibold text-gray-950">User stories</h3>
+                    <h4 className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-600">Stories in this project</h4>
                     {isLoadingStories ? <span className="text-sm text-gray-500">Loading...</span> : null}
                   </div>
 
@@ -404,8 +438,8 @@ export default function Home() {
                       <button
                         className={`w-full rounded-lg border p-4 text-left transition ${
                           userStory.id === selectedUserStoryId
-                            ? 'border-blue-600 bg-blue-50'
-                            : 'border-gray-200 bg-white hover:border-gray-300'
+                            ? 'border-blue-600 bg-blue-50 shadow-sm ring-1 ring-blue-600/10'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                         }`}
                         key={userStory.id}
                         onClick={() => setSelectedUserStoryId(userStory.id)}
@@ -427,15 +461,23 @@ export default function Home() {
                     ))}
                   </div>
                 </section>
+                </section>
 
                 {selectedUserStory ? (
-                  <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                  <div className="rounded-2xl border border-blue-200 bg-blue-50/60 px-6 py-5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Active user story</p>
+                    <h3 className="mt-2 text-xl font-semibold text-slate-950">{selectedUserStory.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{selectedUserStory.description || 'No description provided.'}</p>
+                  </div>
+                ) : null}
+
+                {selectedUserStory ? (
+                  <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8" id="test-cases">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-sm font-medium text-gray-500">Selected user story</p>
-                        <h3 className="mt-1 text-lg font-semibold text-gray-950">
-                          Test cases for {selectedUserStory.title}
-                        </h3>
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Step 1 / Test design</p>
+                        <h3 className="mt-1 text-xl font-semibold text-slate-950">Test cases</h3>
+                        <p className="mt-1 text-sm text-slate-600">Review functional, negative, and edge-case coverage for this story.</p>
                       </div>
                       <button
                         className="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-blue-300"
@@ -463,7 +505,7 @@ export default function Home() {
 
                     <div className="mt-4 space-y-3">
                       {testCases.map((testCase) => (
-                        <article className="rounded-md border border-gray-200 p-4" key={testCase.id}>
+                        <article className="rounded-xl border border-slate-200 p-5" key={testCase.id}>
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h4 className="font-semibold text-gray-950">{testCase.title}</h4>
                             {testCase.testType ? (
@@ -499,13 +541,12 @@ export default function Home() {
                 ) : null}
 
                 {selectedUserStory ? (
-                  <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                  <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8" id="playwright-tests">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-sm font-medium text-gray-500">Selected user story</p>
-                        <h3 className="mt-1 text-lg font-semibold text-gray-950">
-                          Playwright tests for {selectedUserStory.title}
-                        </h3>
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Step 2 / Automation</p>
+                        <h3 className="mt-1 text-xl font-semibold text-slate-950">Playwright tests</h3>
+                        <p className="mt-1 text-sm text-slate-600">Generate and review TypeScript automation from the test cases above.</p>
                       </div>
                       <button
                         className="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-blue-300"
@@ -546,7 +587,7 @@ export default function Home() {
 
                     <div className="mt-4 space-y-4">
                       {playwrightTests.map((playwrightTest) => (
-                        <article className="overflow-hidden rounded-md border border-gray-200" key={playwrightTest.id}>
+                        <article className="overflow-hidden rounded-xl border border-slate-200" key={playwrightTest.id}>
                           <h4 className="border-b border-gray-200 bg-gray-50 px-4 py-3 font-mono text-sm font-semibold text-gray-800">
                             {playwrightTest.fileName}
                           </h4>
