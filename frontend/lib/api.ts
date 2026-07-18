@@ -103,6 +103,14 @@ export function getUserStories(projectId: string): Promise<UserStory[]> {
   )
 }
 
+export function getUserStory(userStoryId: string): Promise<UserStory> {
+  return request<UserStory>(
+    `/api/user-stories/${userStoryId}`,
+    {},
+    'Could not load the user story. Please try again.',
+  )
+}
+
 export function createUserStory(
   projectId: string,
   userStory: CreateUserStoryRequest,
