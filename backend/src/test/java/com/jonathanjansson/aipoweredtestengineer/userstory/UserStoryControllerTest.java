@@ -61,7 +61,9 @@ class UserStoryControllerTest {
                         .content("""
                                 {"title":" ","description":"Description"}
                                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.title").value("must not be blank"));
     }
 
     @Test
@@ -89,6 +91,18 @@ class UserStoryControllerTest {
         mockMvc.perform(get("/api/user-stories/{id}", storyId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(storyId.toString()));
+    }
+
+    @Test
+    void findByIdReturnsClearNotFoundError() throws Exception {
+        UUID storyId = UUID.randomUUID();
+        when(userStoryService.findById(storyId))
+                .thenThrow(new UserStoryNotFoundException(storyId));
+
+        mockMvc.perform(get("/api/user-stories/{id}", storyId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("User story not found: " + storyId));
     }
 
     @Test

@@ -59,7 +59,7 @@ public class OpenAiClient implements AiClient {
     @Override
     public GeneratedTestCaseBatch generateTestCases(AiUserStory userStory) {
         if (!properties.hasApiKey()) {
-            throw new AiGenerationException("OPENAI_API_KEY is not configured");
+            throw new AiConfigurationException("OPENAI_API_KEY is not configured");
         }
 
         JsonNode response;
@@ -71,7 +71,7 @@ public class OpenAiClient implements AiClient {
                     .retrieve()
                     .body(JsonNode.class);
         } catch (RestClientResponseException exception) {
-            throw new AiGenerationException(openAiFailureMessage(exception.getStatusCode()), exception);
+            throw openAiFailure(exception);
         } catch (RestClientException exception) {
             throw new AiGenerationException("Could not reach OpenAI; check the backend network connection", exception);
         }
@@ -82,7 +82,7 @@ public class OpenAiClient implements AiClient {
     @Override
     public GeneratedPlaywrightTest generatePlaywrightTest(AiPlaywrightRequest request) {
         if (!properties.hasApiKey()) {
-            throw new AiGenerationException("OPENAI_API_KEY is not configured");
+            throw new AiConfigurationException("OPENAI_API_KEY is not configured");
         }
 
         JsonNode response;
@@ -94,7 +94,7 @@ public class OpenAiClient implements AiClient {
                     .retrieve()
                     .body(JsonNode.class);
         } catch (RestClientResponseException exception) {
-            throw new AiGenerationException(openAiFailureMessage(exception.getStatusCode()), exception);
+            throw openAiFailure(exception);
         } catch (RestClientException exception) {
             throw new AiGenerationException("Could not reach OpenAI; check the backend network connection", exception);
         }
@@ -115,6 +115,15 @@ public class OpenAiClient implements AiClient {
                     ? "OpenAI is currently unavailable (upstream status " + status.value() + ")"
                     : "OpenAI rejected the generation request (upstream status " + status.value() + ")";
         };
+    }
+
+    private static AiGenerationException openAiFailure(RestClientResponseException exception) {
+        String message = openAiFailureMessage(exception.getStatusCode());
+        int status = exception.getStatusCode().value();
+        if (status == 401 || status == 403) {
+            return new AiConfigurationException(message, exception);
+        }
+        return new AiGenerationException(message, exception);
     }
 
     GeneratedTestCaseBatch parseResponse(JsonNode response) {

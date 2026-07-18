@@ -1,5 +1,6 @@
 package com.jonathanjansson.aipoweredtestengineer.testcase;
 
+import com.jonathanjansson.aipoweredtestengineer.ai.AiConfigurationException;
 import com.jonathanjansson.aipoweredtestengineer.ai.AiGenerationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,12 +45,28 @@ class TestCaseControllerTest {
     void generateReturnsClearAiFailureDetail() throws Exception {
         UUID userStoryId = UUID.randomUUID();
         when(testCaseService.generate(userStoryId))
-                .thenThrow(new AiGenerationException("OPENAI_API_KEY is not configured"));
+                .thenThrow(new AiGenerationException("AI provider returned an invalid response"));
 
         mockMvc.perform(post("/api/user-stories/{userStoryId}/test-cases/generate", userStoryId))
                 .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.title").value("AI generation failed"))
-                .andExpect(jsonPath("$.detail").value("OPENAI_API_KEY is not configured"));
+                .andExpect(jsonPath("$.code").value("AI_GENERATION_FAILED"))
+                .andExpect(jsonPath("$.message").value("AI provider returned an invalid response"))
+                .andExpect(jsonPath("$.path")
+                        .value("/api/user-stories/" + userStoryId + "/test-cases/generate"));
+    }
+
+    @Test
+    void generateReturnsClearAiConfigurationError() throws Exception {
+        UUID userStoryId = UUID.randomUUID();
+        when(testCaseService.generate(userStoryId))
+                .thenThrow(new AiConfigurationException("OPENAI_API_KEY is not configured"));
+
+        mockMvc.perform(post("/api/user-stories/{userStoryId}/test-cases/generate", userStoryId))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.status").value(503))
+                .andExpect(jsonPath("$.error").value("Service Unavailable"))
+                .andExpect(jsonPath("$.code").value("AI_PROVIDER_NOT_CONFIGURED"))
+                .andExpect(jsonPath("$.message").value("OPENAI_API_KEY is not configured"));
     }
 
     @Test

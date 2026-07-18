@@ -17,8 +17,8 @@ class OpenAiClientTest {
         OpenAiClient client = createClient(new OpenAiProperties());
 
         assertFalse(client.isConfigured());
-        AiGenerationException exception = assertThrows(
-                AiGenerationException.class,
+        AiConfigurationException exception = assertThrows(
+                AiConfigurationException.class,
                 () -> client.generateTestCases(new AiUserStory("Title", null, null))
         );
         assertEquals("OPENAI_API_KEY is not configured", exception.getMessage());

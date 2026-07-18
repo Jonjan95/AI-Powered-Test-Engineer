@@ -43,6 +43,24 @@ class PlaywrightTestControllerTest {
     }
 
     @Test
+    void generateReturnsClearErrorWhenTestCasesAreMissing() throws Exception {
+        UUID userStoryId = UUID.randomUUID();
+        when(playwrightTestService.generate(userStoryId))
+                .thenThrow(new TestCasesRequiredException(userStoryId));
+
+        mockMvc.perform(post(
+                        "/api/user-stories/{userStoryId}/playwright-tests/generate",
+                        userStoryId
+                ))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TEST_CASES_REQUIRED"))
+                .andExpect(jsonPath("$.message").value(
+                        "Generate test cases before generating a Playwright test for user story: "
+                                + userStoryId
+                ));
+    }
+
+    @Test
     void findAllReturnsStoredPlaywrightTests() throws Exception {
         UUID userStoryId = UUID.randomUUID();
         UUID playwrightTestId = UUID.randomUUID();
@@ -66,6 +84,19 @@ class PlaywrightTestControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(playwrightTestId.toString()))
                 .andExpect(jsonPath("$.fileName").value("login.spec.ts"));
+    }
+
+    @Test
+    void findByIdReturnsClearNotFoundError() throws Exception {
+        UUID playwrightTestId = UUID.randomUUID();
+        when(playwrightTestService.findById(playwrightTestId))
+                .thenThrow(new PlaywrightTestNotFoundException(playwrightTestId));
+
+        mockMvc.perform(get("/api/playwright-tests/{id}", playwrightTestId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.message")
+                        .value("Playwright test not found: " + playwrightTestId));
     }
 
     private static PlaywrightTestResponse response(UUID id, UUID userStoryId) {
