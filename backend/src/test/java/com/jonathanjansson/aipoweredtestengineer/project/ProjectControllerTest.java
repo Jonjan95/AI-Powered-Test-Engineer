@@ -58,7 +58,7 @@ class ProjectControllerTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.message").value("Request validation failed"))
                 .andExpect(jsonPath("$.path").value("/api/projects"))
-                .andExpect(jsonPath("$.fieldErrors.name").value("must not be blank"));
+                .andExpect(jsonPath("$.fieldErrors.name").value("Project name is required"));
     }
 
     @Test

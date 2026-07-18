@@ -63,7 +63,20 @@ class UserStoryControllerTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.fieldErrors.title").value("must not be blank"));
+                .andExpect(jsonPath("$.fieldErrors.title").value("User story title is required"));
+    }
+
+    @Test
+    void createRejectsBlankDescription() throws Exception {
+        mockMvc.perform(post("/api/projects/{projectId}/user-stories", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Login","description":" "}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.description")
+                        .value("User story description is required"));
     }
 
     @Test
