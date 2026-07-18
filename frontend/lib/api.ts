@@ -76,6 +76,14 @@ export function getProjects(): Promise<Project[]> {
   return request<Project[]>('/api/projects', {}, 'Could not load projects. Please try again.')
 }
 
+export function getProject(projectId: string): Promise<Project> {
+  return request<Project>(
+    `/api/projects/${projectId}`,
+    {},
+    'Could not load the project. Please try again.',
+  )
+}
+
 export function createProject(project: CreateProjectRequest): Promise<Project> {
   return request<Project>(
     '/api/projects',

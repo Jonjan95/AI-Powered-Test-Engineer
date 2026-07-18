@@ -46,6 +46,19 @@ test('customer signs in', async ({ page }) => {
     await route.fallback()
   })
 
+  await page.route('**/api/projects/11111111-1111-1111-1111-111111111111', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Customer portal',
+        description: 'Tests for the customer-facing portal',
+        createdAt: '2026-06-25T10:00:00Z',
+        updatedAt: '2026-06-25T10:00:00Z',
+      },
+    })
+  })
+
   await page.route('**/api/projects/*/user-stories', async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({
@@ -121,11 +134,11 @@ test('customer signs in', async ({ page }) => {
 
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: 'Test design workspace' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'New project' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Customer portal/ })).toBeVisible()
-  await expect(page.getByText('Selected project')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'New project' })).toBeVisible()
+  await page.getByRole('link', { name: /Customer portal/ }).click()
+  await expect(page).toHaveURL(/\/projects\/11111111-1111-1111-1111-111111111111$/)
+  await expect(page.getByRole('heading', { name: 'Customer portal' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Add a user story' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'User stories', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Customer signs in\b/ })).toBeVisible()
@@ -168,6 +181,60 @@ test('shows a readable backend error without exposing raw JSON', async ({ page }
   await expect(page.getByText(/database_unavailable/)).toHaveCount(0)
 })
 
+test('creates a project and a user story in the routed workspace', async ({ page }) => {
+  const project = {
+    id: '11111111-1111-1111-1111-111111111111',
+    name: 'Customer portal',
+    description: 'Tests for customers',
+    createdAt: '2026-06-25T10:00:00Z',
+    updatedAt: '2026-06-25T10:00:00Z',
+  }
+  const story = {
+    id: '22222222-2222-2222-2222-222222222222',
+    projectId: project.id,
+    title: 'Customer signs in',
+    description: 'A customer can access the account.',
+    acceptanceCriteria: null,
+    createdAt: '2026-06-25T10:05:00Z',
+  }
+
+  await page.route('**/api/projects', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ contentType: 'application/json', status: 201, json: project })
+      return
+    }
+    await route.fulfill({ contentType: 'application/json', json: [] })
+  })
+  await page.route(`**/api/projects/${project.id}`, async (route) => {
+    await route.fulfill({ contentType: 'application/json', json: project })
+  })
+  await page.route('**/api/projects/*/user-stories', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ contentType: 'application/json', status: 201, json: story })
+      return
+    }
+    await route.fulfill({ contentType: 'application/json', json: [] })
+  })
+  await page.route('**/api/user-stories/*/test-cases', async (route) => {
+    await route.fulfill({ contentType: 'application/json', json: [] })
+  })
+  await page.route('**/api/user-stories/*/playwright-tests', async (route) => {
+    await route.fulfill({ contentType: 'application/json', json: [] })
+  })
+
+  await page.goto('/')
+  await page.getByLabel('Name', { exact: true }).fill(project.name)
+  await page.getByLabel('Description', { exact: true }).fill(project.description)
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await page.getByRole('link', { name: /Customer portal/ }).click()
+
+  await page.getByLabel('Title', { exact: true }).fill(story.title)
+  await page.getByLabel('Description', { exact: true }).fill(story.description)
+  await page.getByRole('button', { name: 'Create user story' }).click()
+
+  await expect(page.getByRole('button', { name: /^Customer signs in\b/ })).toBeVisible()
+})
+
 test('shows validation messages before submitting invalid forms', async ({ page }) => {
   let projectPostRequests = 0
   let userStoryPostRequests = 0
@@ -203,6 +270,19 @@ test('shows validation messages before submitting invalid forms', async ({ page 
     await route.fulfill({ contentType: 'application/json', json: [] })
   })
 
+  await page.route('**/api/projects/11111111-1111-1111-1111-111111111111', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Customer portal',
+        description: null,
+        createdAt: '2026-06-25T10:00:00Z',
+        updatedAt: '2026-06-25T10:00:00Z',
+      },
+    })
+  })
+
   await page.goto('/')
 
   await page.getByLabel('Name', { exact: true }).fill('   ')
@@ -210,8 +290,9 @@ test('shows validation messages before submitting invalid forms', async ({ page 
   await expect(page.getByText('Project name is required.')).toBeVisible()
   expect(projectPostRequests).toBe(0)
 
+  await page.getByRole('link', { name: /Customer portal/ }).click()
   await page.getByLabel('Title', { exact: true }).fill('   ')
-  await page.getByLabel('Description', { exact: true }).nth(1).fill('   ')
+  await page.getByLabel('Description', { exact: true }).fill('   ')
   await page.getByRole('button', { name: 'Create user story' }).click()
   await expect(page.getByText('User story title is required.')).toBeVisible()
   await expect(page.getByText('User story description is required.')).toBeVisible()
@@ -228,6 +309,28 @@ test('shows a clear message when the backend cannot be reached', async ({ page }
   ).toBeVisible()
 })
 
+test('shows a clear error when a project detail route cannot be loaded', async ({ page }) => {
+  await page.route('**/api/projects/99999999-9999-9999-9999-999999999999', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      status: 404,
+      json: {
+        status: 404,
+        code: 'RESOURCE_NOT_FOUND',
+        message: 'Project not found: 99999999-9999-9999-9999-999999999999',
+      },
+    })
+  })
+
+  await page.goto('/projects/99999999-9999-9999-9999-999999999999')
+
+  await expect(page.getByRole('heading', { name: 'Project workspace unavailable' })).toBeVisible()
+  await expect(
+    page.getByText('Project not found: 99999999-9999-9999-9999-999999999999'),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Return to projects' })).toBeVisible()
+})
+
 test('shows the backend AI generation detail as readable text', async ({ page }) => {
   await page.route('**/api/projects', async (route) => {
     await route.fulfill({
@@ -241,6 +344,18 @@ test('shows the backend AI generation detail as readable text', async ({ page })
           updatedAt: '2026-06-25T10:00:00Z',
         },
       ],
+    })
+  })
+  await page.route('**/api/projects/11111111-1111-1111-1111-111111111111', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Customer portal',
+        description: null,
+        createdAt: '2026-06-25T10:00:00Z',
+        updatedAt: '2026-06-25T10:00:00Z',
+      },
     })
   })
   await page.route('**/api/projects/*/user-stories', async (route) => {
@@ -277,6 +392,7 @@ test('shows the backend AI generation detail as readable text', async ({ page })
   })
 
   await page.goto('/')
+  await page.getByRole('link', { name: /Customer portal/ }).click()
   await page.getByRole('button', { name: 'Generate test cases' }).click()
 
   await expect(
