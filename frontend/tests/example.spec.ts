@@ -26,6 +26,17 @@ test('customer signs in', async ({ page }) => {
   let storedTestCases: typeof generatedTestCase[] = []
   let storedPlaywrightTests: typeof generatedPlaywrightTest[] = []
 
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          ;(window as typeof window & { copiedPlaywrightCode?: string }).copiedPlaywrightCode = text
+        },
+      },
+    })
+  })
+
   await page.route('**/api/projects', async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({
@@ -184,6 +195,23 @@ test('customer signs in', async ({ page }) => {
     page.getByRole('heading', { name: 'customer-signs-in.spec.ts', exact: true }),
   ).toBeVisible()
   await expect(page.locator('pre')).toContainText("import { test, expect } from '@playwright/test'")
+
+  await page.getByRole('button', { name: 'Copy code' }).click()
+  await expect(
+    page.getByText('Copied customer-signs-in.spec.ts to the clipboard.'),
+  ).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as typeof window & { copiedPlaywrightCode?: string }).copiedPlaywrightCode,
+      ),
+    )
+    .toBe(generatedPlaywrightTest.scriptContent)
+
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download .spec.ts' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe(generatedPlaywrightTest.fileName)
 })
 
 test('shows a readable backend error without exposing raw JSON', async ({ page }) => {

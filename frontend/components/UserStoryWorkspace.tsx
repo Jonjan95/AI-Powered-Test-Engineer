@@ -22,6 +22,11 @@ export default function UserStoryWorkspace({ userStory }: Props) {
   const [isGeneratingPlaywrightTest, setIsGeneratingPlaywrightTest] = useState(false)
   const [testCaseError, setTestCaseError] = useState<string | null>(null)
   const [playwrightTestError, setPlaywrightTestError] = useState<string | null>(null)
+  const [copyStatus, setCopyStatus] = useState<{
+    testId: string
+    message: string
+    isError: boolean
+  } | null>(null)
   const userStoryIdRef = useRef(userStory.id)
   userStoryIdRef.current = userStory.id
 
@@ -109,6 +114,7 @@ export default function UserStoryWorkspace({ userStory }: Props) {
     try {
       setIsGeneratingPlaywrightTest(true)
       setPlaywrightTestError(null)
+      setCopyStatus(null)
       await generatePlaywrightTest(userStoryId)
       const refreshedTests = await getPlaywrightTests(userStoryId)
       if (userStoryIdRef.current === userStoryId) setPlaywrightTests(refreshedTests)
@@ -121,6 +127,35 @@ export default function UserStoryWorkspace({ userStory }: Props) {
     } finally {
       setIsGeneratingPlaywrightTest(false)
     }
+  }
+
+  async function handleCopyPlaywrightTest(test: PlaywrightTest) {
+    try {
+      await navigator.clipboard.writeText(test.scriptContent)
+      setCopyStatus({
+        testId: test.id,
+        message: `Copied ${test.fileName} to the clipboard.`,
+        isError: false,
+      })
+    } catch {
+      setCopyStatus({
+        testId: test.id,
+        message: 'Could not copy the code. Check clipboard permissions and try again.',
+        isError: true,
+      })
+    }
+  }
+
+  function handleDownloadPlaywrightTest(test: PlaywrightTest) {
+    const blob = new Blob([test.scriptContent], { type: 'text/typescript;charset=utf-8' })
+    const downloadUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = downloadUrl
+    link.download = test.fileName
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(downloadUrl)
   }
 
   return (
@@ -267,9 +302,37 @@ export default function UserStoryWorkspace({ userStory }: Props) {
         <div className="mt-4 space-y-4">
           {playwrightTests.map((test) => (
             <article className="overflow-hidden rounded-xl border border-slate-200" key={test.id}>
-              <h3 className="border-b border-gray-200 bg-gray-50 px-4 py-3 font-mono text-sm font-semibold">
-                {test.fileName}
-              </h3>
+              <header className="flex flex-col gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="font-mono text-sm font-semibold">{test.fileName}</h3>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                    onClick={() => handleCopyPlaywrightTest(test)}
+                    type="button"
+                  >
+                    Copy code
+                  </button>
+                  <button
+                    className="rounded-md bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700"
+                    onClick={() => handleDownloadPlaywrightTest(test)}
+                    type="button"
+                  >
+                    Download .spec.ts
+                  </button>
+                </div>
+              </header>
+              {copyStatus?.testId === test.id ? (
+                <p
+                  className={`border-b px-4 py-2 text-sm ${
+                    copyStatus.isError
+                      ? 'border-red-200 bg-red-50 text-red-700'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  }`}
+                  role={copyStatus.isError ? 'alert' : 'status'}
+                >
+                  {copyStatus.message}
+                </p>
+              ) : null}
               <pre className="overflow-x-auto bg-gray-950 p-4 text-sm leading-6 text-gray-100">
                 <code>{test.scriptContent}</code>
               </pre>
