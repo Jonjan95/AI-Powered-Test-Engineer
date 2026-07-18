@@ -12,6 +12,15 @@ import {
 } from '../lib/api'
 import type { PlaywrightTest, Project, TestCase, UserStory } from '../types/api'
 
+type ProjectValidationErrors = {
+  name?: string
+}
+
+type StoryValidationErrors = {
+  title?: string
+  description?: string
+}
+
 export default function Home() {
   const [projects, setProjects] = useState<Project[]>([])
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
@@ -29,11 +38,14 @@ export default function Home() {
   const [isLoadingPlaywrightTests, setIsLoadingPlaywrightTests] = useState(false)
   const [isGeneratingPlaywrightTest, setIsGeneratingPlaywrightTest] = useState(false)
   const [projectError, setProjectError] = useState<string | null>(null)
+  const [projectValidationErrors, setProjectValidationErrors] =
+    useState<ProjectValidationErrors>({})
   const [storyError, setStoryError] = useState<string | null>(null)
   const [testCaseError, setTestCaseError] = useState<string | null>(null)
   const [playwrightTestError, setPlaywrightTestError] = useState<string | null>(null)
   const [projectName, setProjectName] = useState('')
   const [projectDescription, setProjectDescription] = useState('')
+  const [storyValidationErrors, setStoryValidationErrors] = useState<StoryValidationErrors>({})
   const [storyTitle, setStoryTitle] = useState('')
   const [storyDescription, setStoryDescription] = useState('')
   const [storyAcceptanceCriteria, setStoryAcceptanceCriteria] = useState('')
@@ -166,13 +178,20 @@ export default function Home() {
 
   async function handleCreateProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setProjectError(null)
 
     const name = projectName.trim()
-    if (!name) return
+    const validationErrors: ProjectValidationErrors = {}
+    if (!name) {
+      validationErrors.name = 'Project name is required.'
+    } else if (name.length > 255) {
+      validationErrors.name = 'Project name must be 255 characters or fewer.'
+    }
+    setProjectValidationErrors(validationErrors)
+    if (Object.keys(validationErrors).length > 0) return
 
     try {
       setIsCreatingProject(true)
-      setProjectError(null)
       const createdProject = await createProject({
         name,
         description: projectDescription.trim() || undefined,
@@ -181,6 +200,7 @@ export default function Home() {
       setSelectedProjectId(createdProject.id)
       setProjectName('')
       setProjectDescription('')
+      setProjectValidationErrors({})
     } catch (error) {
       setProjectError(getErrorMessage(error, 'Could not create the project. Please try again.'))
     } finally {
@@ -190,16 +210,27 @@ export default function Home() {
 
   async function handleCreateStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setStoryError(null)
 
     const title = storyTitle.trim()
-    if (!title || !selectedProjectId) return
+    const description = storyDescription.trim()
+    const validationErrors: StoryValidationErrors = {}
+    if (!title) {
+      validationErrors.title = 'User story title is required.'
+    } else if (title.length > 255) {
+      validationErrors.title = 'User story title must be 255 characters or fewer.'
+    }
+    if (!description) {
+      validationErrors.description = 'User story description is required.'
+    }
+    setStoryValidationErrors(validationErrors)
+    if (Object.keys(validationErrors).length > 0 || !selectedProjectId) return
 
     try {
       setIsCreatingStory(true)
-      setStoryError(null)
       const createdStory = await createUserStory(selectedProjectId, {
         title,
-        description: storyDescription.trim() || undefined,
+        description,
         acceptanceCriteria: storyAcceptanceCriteria.trim() || undefined,
       })
       setUserStories((currentUserStories) => [createdStory, ...currentUserStories])
@@ -207,6 +238,7 @@ export default function Home() {
       setStoryTitle('')
       setStoryDescription('')
       setStoryAcceptanceCriteria('')
+      setStoryValidationErrors({})
     } catch (error) {
       setStoryError(getErrorMessage(error, 'Could not create the user story. Please try again.'))
     } finally {
@@ -296,7 +328,7 @@ export default function Home() {
               <p className="mt-1 text-sm leading-6 text-slate-600">Create a project or choose one to continue.</p>
             </div>
 
-            <form className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" onSubmit={handleCreateProject}>
+            <form className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" noValidate onSubmit={handleCreateProject}>
               <h3 className="font-semibold text-slate-950">New project</h3>
               <div className="mt-4 space-y-4">
                 <label className="block">
@@ -304,11 +336,21 @@ export default function Home() {
                   <input
                     className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                     maxLength={255}
-                    onChange={(event) => setProjectName(event.target.value)}
+                    aria-describedby={projectValidationErrors.name ? 'project-name-error' : undefined}
+                    aria-invalid={Boolean(projectValidationErrors.name)}
+                    onChange={(event) => {
+                      setProjectName(event.target.value)
+                      setProjectValidationErrors({})
+                    }}
                     placeholder="Customer portal"
                     required
                     value={projectName}
                   />
+                  {projectValidationErrors.name ? (
+                    <span className="mt-1 block text-sm text-red-700" id="project-name-error" role="alert">
+                      {projectValidationErrors.name}
+                    </span>
+                  ) : null}
                 </label>
                 <label className="block">
                   <span className="text-sm font-medium text-gray-700">Description</span>
@@ -387,7 +429,7 @@ export default function Home() {
                     <p className="mt-1 text-sm text-slate-600">Add requirements and select the story you want to develop into tests.</p>
                   </div>
 
-                <form className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5" onSubmit={handleCreateStory}>
+                <form className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5" noValidate onSubmit={handleCreateStory}>
                   <h4 className="font-semibold text-slate-950">Add a user story</h4>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     <label className="block md:col-span-2">
@@ -395,23 +437,44 @@ export default function Home() {
                       <input
                         className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                         maxLength={255}
-                        onChange={(event) => setStoryTitle(event.target.value)}
+                        aria-describedby={storyValidationErrors.title ? 'story-title-error' : undefined}
+                        aria-invalid={Boolean(storyValidationErrors.title)}
+                        onChange={(event) => {
+                          setStoryTitle(event.target.value)
+                          setStoryValidationErrors((current) => ({ ...current, title: undefined }))
+                        }}
                         placeholder="Customer signs in"
                         required
                         value={storyTitle}
                       />
+                      {storyValidationErrors.title ? (
+                        <span className="mt-1 block text-sm text-red-700" id="story-title-error" role="alert">
+                          {storyValidationErrors.title}
+                        </span>
+                      ) : null}
                     </label>
                     <label className="block">
                       <span className="text-sm font-medium text-gray-700">Description</span>
                       <textarea
                         className="mt-1 min-h-[108px] w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                        onChange={(event) => setStoryDescription(event.target.value)}
+                        aria-describedby={storyValidationErrors.description ? 'story-description-error' : undefined}
+                        aria-invalid={Boolean(storyValidationErrors.description)}
+                        onChange={(event) => {
+                          setStoryDescription(event.target.value)
+                          setStoryValidationErrors((current) => ({ ...current, description: undefined }))
+                        }}
                         placeholder="As a customer, I want to sign in to my account."
+                        required
                         value={storyDescription}
                       />
+                      {storyValidationErrors.description ? (
+                        <span className="mt-1 block text-sm text-red-700" id="story-description-error" role="alert">
+                          {storyValidationErrors.description}
+                        </span>
+                      ) : null}
                     </label>
                     <label className="block">
-                      <span className="text-sm font-medium text-gray-700">Acceptance criteria</span>
+                      <span className="text-sm font-medium text-gray-700">Acceptance criteria (optional)</span>
                       <textarea
                         className="mt-1 min-h-[108px] w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                         onChange={(event) => setStoryAcceptanceCriteria(event.target.value)}

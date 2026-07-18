@@ -22,7 +22,7 @@ export type UserStory = {
 
 export type CreateUserStoryRequest = {
   title: string
-  description?: string
+  description: string
   acceptanceCriteria?: string
 }
 

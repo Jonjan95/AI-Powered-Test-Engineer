@@ -168,6 +168,56 @@ test('shows a readable backend error without exposing raw JSON', async ({ page }
   await expect(page.getByText(/database_unavailable/)).toHaveCount(0)
 })
 
+test('shows validation messages before submitting invalid forms', async ({ page }) => {
+  let projectPostRequests = 0
+  let userStoryPostRequests = 0
+
+  await page.route('**/api/projects', async (route) => {
+    if (route.request().method() === 'POST') {
+      projectPostRequests += 1
+      await route.fulfill({ status: 400 })
+      return
+    }
+
+    await route.fulfill({
+      contentType: 'application/json',
+      json: [
+        {
+          id: '11111111-1111-1111-1111-111111111111',
+          name: 'Customer portal',
+          description: null,
+          createdAt: '2026-06-25T10:00:00Z',
+          updatedAt: '2026-06-25T10:00:00Z',
+        },
+      ],
+    })
+  })
+
+  await page.route('**/api/projects/*/user-stories', async (route) => {
+    if (route.request().method() === 'POST') {
+      userStoryPostRequests += 1
+      await route.fulfill({ status: 400 })
+      return
+    }
+
+    await route.fulfill({ contentType: 'application/json', json: [] })
+  })
+
+  await page.goto('/')
+
+  await page.getByLabel('Name', { exact: true }).fill('   ')
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await expect(page.getByText('Project name is required.')).toBeVisible()
+  expect(projectPostRequests).toBe(0)
+
+  await page.getByLabel('Title', { exact: true }).fill('   ')
+  await page.getByLabel('Description', { exact: true }).nth(1).fill('   ')
+  await page.getByRole('button', { name: 'Create user story' }).click()
+  await expect(page.getByText('User story title is required.')).toBeVisible()
+  await expect(page.getByText('User story description is required.')).toBeVisible()
+  expect(userStoryPostRequests).toBe(0)
+})
+
 test('shows a clear message when the backend cannot be reached', async ({ page }) => {
   await page.route('**/api/projects', async (route) => route.abort('connectionrefused'))
 
