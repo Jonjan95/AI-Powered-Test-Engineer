@@ -35,33 +35,28 @@ cd AI-Powered-Test-Engineer
 
 ```text
 AI-Powered-Test-Engineer/
-|-- backend/       Spring Boot application and Flyway migrations
-|-- docs/          Project documentation
-|-- frontend/      Next.js application and Playwright tests
-|-- tests/         Reserved top-level test area
+|-- backend/           Spring Boot application and Flyway migrations
+|-- docs/              Project documentation
+|-- frontend/          Next.js application and Playwright tests
+|-- tests/             Reserved top-level test area
+|-- docker-compose.yml Local PostgreSQL 16 for development
 `-- README.md
 ```
 
 ## PostgreSQL with Docker
 
-Local development is standardized on PostgreSQL 16.
-
-Create the container once:
+Local development is standardized on PostgreSQL 16. From the repository root:
 
 ```bash
-docker run --name aipowered-postgres -e POSTGRES_USER=aipower -e POSTGRES_PASSWORD=123 -e POSTGRES_DB=aipowered -p 5432:5432 -d postgres:16
+docker compose up -d
 ```
 
-On later days, start the existing container:
-
-```bash
-docker start aipowered-postgres
-```
+This starts `aipowered-postgres` with user `aipower`, database `aipowered` and port `5432`. On later days, run the same command. If that container name already exists from an older `docker run`, start it with `docker start aipowered-postgres`, or remove it and let Compose create it.
 
 Verify it is running:
 
 ```bash
-docker ps
+docker compose ps
 docker logs aipowered-postgres
 ```
 
@@ -182,10 +177,10 @@ See [api-reference.md](api-reference.md) for the complete implemented API.
 
 ## Shutdown
 
-Stop the frontend and backend with `Ctrl+C` in their terminals. Stop PostgreSQL with:
+Stop the frontend and backend with `Ctrl+C` in their terminals. Stop PostgreSQL from the repository root with:
 
 ```bash
-docker stop aipowered-postgres
+docker compose stop
 ```
 
 ## Troubleshooting
