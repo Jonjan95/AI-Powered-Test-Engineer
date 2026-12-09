@@ -63,11 +63,12 @@ The backend is organized by feature with controllers, services, DTOs, entities, 
 
 ```text
 AI-Powered-Test-Engineer/
-|-- backend/       Spring Boot API, Flyway migrations, and backend tests
-|-- docs/          Architecture, API, setup, and project documentation
-|-- frontend/      Next.js application and Playwright E2E tests
-|-- tests/         Reserved top-level test area
-|-- .github/       GitHub Actions workflow and repository configuration
+|-- backend/           Spring Boot API, Flyway migrations, and backend tests
+|-- docs/              Architecture, API, setup, and project documentation
+|-- frontend/          Next.js application and Playwright E2E tests
+|-- tests/             Reserved top-level test area
+|-- .github/           GitHub Actions workflow and repository configuration
+|-- docker-compose.yml Local PostgreSQL 16 for development
 `-- README.md
 ```
 
@@ -84,17 +85,17 @@ The repository includes the Maven Wrapper, so Maven does not need to be installe
 
 ### 1. Start PostgreSQL
 
-Create the local PostgreSQL 16 container once:
+From the repository root:
 
 ```bash
-docker run --name aipowered-postgres -e POSTGRES_USER=aipower -e POSTGRES_PASSWORD=123 -e POSTGRES_DB=aipowered -p 5432:5432 -d postgres:16
+docker compose up -d
 ```
 
-On subsequent runs:
+This starts PostgreSQL 16 as `aipowered-postgres`, with user `aipower`, database `aipowered` and port `5432`. Those match the backend defaults. Data stays in a Docker volume. On later days, run the same command.
 
-```bash
-docker start aipowered-postgres
-```
+If a container named `aipowered-postgres` already exists from an older `docker run`, Compose will not replace it. Start that container with `docker start aipowered-postgres`, or remove it and run `docker compose up -d`.
+
+Stop PostgreSQL with `docker compose stop`.
 
 These credentials are development defaults only. Flyway applies pending migrations when the backend starts.
 

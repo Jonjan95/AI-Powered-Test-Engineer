@@ -4,24 +4,20 @@ This is the daily command guide for the local development environment. Complete 
 
 ## 1. Start PostgreSQL
 
-Start Docker Desktop, then start the existing PostgreSQL 16 container:
+Start Docker Desktop, then from the repository root:
 
 ```bash
-docker start aipowered-postgres
-docker ps
+docker compose up -d
+docker compose ps
 ```
 
-If the container does not exist yet, create it once:
-
-```bash
-docker run --name aipowered-postgres -e POSTGRES_USER=aipower -e POSTGRES_PASSWORD=123 -e POSTGRES_DB=aipowered -p 5432:5432 -d postgres:16
-```
+If a container named `aipowered-postgres` already exists from an older `docker run`, start that one with `docker start aipowered-postgres`, or remove it and run `docker compose up -d`.
 
 Useful database commands:
 
 ```bash
 docker logs aipowered-postgres
-docker stop aipowered-postgres
+docker compose stop
 ```
 
 ## 2. Choose the AI Provider
@@ -154,10 +150,10 @@ git diff
 
 ## Shutdown
 
-Stop frontend and backend processes with `Ctrl+C`, then stop the database:
+Stop frontend and backend processes with `Ctrl+C`, then stop the database from the repository root:
 
 ```bash
-docker stop aipowered-postgres
+docker compose stop
 ```
 
 ## Current Request Flow
